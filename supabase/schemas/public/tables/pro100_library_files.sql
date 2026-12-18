@@ -12,16 +12,24 @@ CREATE TABLE "public"."pro100_library_files" (
   "created_at"        timestamp with time zone NOT NULL DEFAULT now(),
   "updated_at"        timestamp with time zone NOT NULL DEFAULT now(),
   "client_name"       text,
+  "cabinet_type"      text,
+  "width_mm"          integer,
+  "height_mm"         integer,
+  "depth_mm"          integer,
+  CONSTRAINT "pro100_library_files_cabinet_type_check" CHECK (((cabinet_type IS NULL) OR (cabinet_type = ANY (ARRAY['dolna'::text, 'gorna'::text, 'wysoka'::text, 'narozna'::text, 'wiszaca'::text, 'inna'::text])))),
   CONSTRAINT "pro100_library_files_category_id_fkey" FOREIGN KEY (category_id) REFERENCES public.pro100_library_categories(id),
   CONSTRAINT "pro100_library_files_client_name_length"
     CHECK (((client_name IS NULL) OR ((char_length(TRIM(BOTH FROM client_name)) >= 1) AND (char_length(TRIM(BOTH FROM client_name)) <= 140)))),
+  CONSTRAINT "pro100_library_files_depth_mm_check" CHECK (((depth_mm IS NULL) OR ((depth_mm >= 1) AND (depth_mm <= 10000)))),
   CONSTRAINT "pro100_library_files_description_check" CHECK (((description IS NULL) OR (char_length(description) <= 1500))),
   CONSTRAINT "pro100_library_files_file_size_check" CHECK ((file_size > 0)),
   CONSTRAINT "pro100_library_files_original_filename_check" CHECK ((lower(original_filename) ~~ '%.sto'::text)),
   CONSTRAINT "pro100_library_files_pkey" PRIMARY KEY (id),
+  CONSTRAINT "pro100_library_files_height_mm_check" CHECK (((height_mm IS NULL) OR ((height_mm >= 1) AND (height_mm <= 10000)))),
   CONSTRAINT "pro100_library_files_storage_path_key" UNIQUE (storage_path),
   CONSTRAINT "pro100_library_files_title_check" CHECK (((char_length(TRIM(BOTH FROM title)) >= 1) AND (char_length(TRIM(BOTH FROM title)) <= 140))),
   CONSTRAINT "pro100_library_files_version_check" CHECK ((version > 0)),
+  CONSTRAINT "pro100_library_files_width_mm_check" CHECK (((width_mm IS NULL) OR ((width_mm >= 1) AND (width_mm <= 10000)))),
   "created_by"        uuid                     NOT NULL DEFAULT auth.uid(),
   CONSTRAINT "pro100_library_files_created_by_fkey" FOREIGN KEY (created_by) REFERENCES public.profiles(id),
   "updated_by"        uuid                     NOT NULL DEFAULT auth.uid(),
@@ -31,7 +39,11 @@ CREATE TABLE "public"."pro100_library_files" (
 ALTER TABLE "public"."pro100_library_files"
   ENABLE ROW LEVEL SECURITY;
 
+CREATE INDEX pro100_library_files_cabinet_type_idx ON public.pro100_library_files USING btree (cabinet_type);
+
 CREATE INDEX pro100_library_files_category_id_idx ON public.pro100_library_files USING btree (category_id);
+
+CREATE INDEX pro100_library_files_dimensions_idx ON public.pro100_library_files USING btree (width_mm, height_mm, depth_mm);
 
 CREATE INDEX pro100_library_files_updated_at_idx ON public.pro100_library_files USING btree (updated_at DESC);
 

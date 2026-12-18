@@ -19,8 +19,8 @@
 .noticeBanner { color: var(--success); background: color-mix(in srgb, var(--success) 10%, transparent); }
 .errorBanner { color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); }
 .tableShell { overflow: hidden; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-card); }
-.tableScroller { min-width: 980px; }
-.tableHeader, .fileRow { display: grid; grid-template-columns: minmax(280px, 1.8fr) minmax(110px, .7fr) minmax(110px, .75fr) 80px minmax(140px, 1fr) 112px; align-items: center; column-gap: 10px; }
+.tableScroller { min-width: 1120px; }
+.tableHeader, .fileRow { display: grid; grid-template-columns: minmax(260px, 1.7fr) minmax(150px, .9fr) minmax(100px, .65fr) 100px 80px minmax(120px, .8fr) 112px; align-items: center; column-gap: 10px; }
 .tableHeader { min-height: 37px; padding: 0 15px; border-bottom: 1px solid var(--border); background: #727272; color: #fff; font-size: 11px; font-weight: 600; }
 .fileItem + .fileItem { border-top: 1px solid var(--border); }
 .fileItemExpanded { background: color-mix(in srgb, var(--accent) 3%, var(--bg-card)); }
@@ -30,6 +30,8 @@
 .fileIcon { width: 30px; height: 20px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 5px; background: var(--accent-soft); color: var(--accent); font-size: 9px; font-weight: 800; }
 .fileIdentity { min-width: 0; }
 .fileIdentity strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.fileIdentity small { display: none; margin-top: 2px; color: var(--text-muted); font-size: 10px; }
+.metaCell { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .downloadButton { min-height: 26px; padding: 0 9px; border: 1px solid var(--accent); background: transparent; color: var(--accent); }
 .expandedPanel { align-items: stretch; gap: 24px; padding: 14px 54px 16px; border-top: 1px solid var(--border); }
 .descriptionBlock { flex: 1; min-width: 220px; }
@@ -53,13 +55,62 @@
 .filePicker { min-height: 100px; margin: 18px 0 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; border: 1px dashed var(--accent); border-radius: 9px; background: var(--accent-soft); color: var(--accent); cursor: pointer; }
 .filePicker small { color: var(--text-muted); }
 .filePicker input { display: none; }
-.formGrid { display: grid; grid-template-columns: 1.35fr 1fr .8fr; gap: 12px; }
-.formGrid label, .fieldLabel { display: flex; flex-direction: column; gap: 6px; color: var(--text-main); font-size: 11px; font-weight: 700; }
-.formGrid input, .fieldLabel input, .fieldLabel textarea { width: 100%; box-sizing: border-box; border: 1px solid var(--input-border); border-radius: 7px; background: var(--input-bg); color: var(--text-main); font: inherit; font-size: 13px; font-weight: 400; }
-.formGrid input, .fieldLabel input { height: 39px; padding: 0 10px; }
+.formGrid { display: grid; grid-template-columns: 1.35fr 1fr .8fr .8fr; gap: 12px; }
+.dimensionsGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 13px; }
+.formGrid label, .dimensionsGrid label, .fieldLabel { display: flex; flex-direction: column; gap: 6px; color: var(--text-main); font-size: 11px; font-weight: 700; }
+.formGrid input, .dimensionsGrid input, .fieldLabel input, .fieldLabel textarea { width: 100%; box-sizing: border-box; border: 1px solid var(--input-border); border-radius: 7px; background: var(--input-bg); color: var(--text-main); font: inherit; font-size: 13px; font-weight: 400; }
+.formGrid input, .dimensionsGrid input, .fieldLabel input { height: 39px; padding: 0 10px; }
 .fieldLabel { margin-top: 13px; }
 .fieldLabel textarea { padding: 9px 10px; resize: vertical; }
 .fieldLabel small { color: var(--text-muted); font-weight: 400; }
 .modalError { margin-top: 12px; color: var(--danger); font-size: 12px; }
 .modalActions { justify-content: flex-end; gap: 8px; margin-top: 18px; }
 @media (max-width: 1050px) { .screen { padding: 22px 20px 36px; } .tableShell { overflow-x: auto; } .expandedPanel { padding-left: 34px; padding-right: 24px; } }
+
+.cabinetMeta { font-weight: 650; }
+.previewImage { display: block; width: min(320px, 100%); max-height: 240px; object-fit: contain; margin-bottom: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-base); }
+.attachmentsBlock { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
+.attachmentsHeader { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.attachmentsHeader > span { color: var(--text-muted); font-size: 10px; font-weight: 700; text-transform: uppercase; }
+.attachmentsBlock > small { display: block; margin-top: 4px; color: var(--text-muted); font-size: 10px; }
+.attachmentAddButton, .attachmentActions button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 31px; padding: 0 10px; border: 1px solid var(--border); border-radius: 7px; background: var(--bg-card); color: var(--text-main); font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; }
+.attachmentAddButton:disabled, .attachmentActions button:disabled { opacity: .55; cursor: default; }
+.noAttachments { color: var(--text-muted); }
+.attachmentList { display: flex; flex-direction: column; gap: 7px; margin: 10px 0 0; padding: 0; list-style: none; }
+.attachmentItem { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-base); }
+.attachmentName { min-width: 0; }
+.attachmentName strong, .attachmentName small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.attachmentName strong { font-size: 12px; }
+.attachmentName small { margin-top: 2px; color: var(--text-muted); font-size: 10px; }
+.attachmentActions { display: flex; flex: 0 0 auto; align-items: center; gap: 6px; }
+.attachmentActions .dangerButton { border-color: color-mix(in srgb, var(--danger) 55%, var(--border)); color: var(--danger); }
+.attachmentDeleteConfirm { display: inline-flex; align-items: center; gap: 5px; color: var(--danger); font-size: 11px; }
+@media (max-width: 767px) {
+  .screen { padding: 18px 14px 96px; }
+  .pageHeader { align-items: flex-start; }
+  .pageHeader h1 { font-size: 22px; }
+  .toolbar { flex-wrap: wrap; }
+  .searchBox { flex-basis: 100%; max-width: none; }
+  .toolbar > select { flex: 1 1 140px; min-width: 0; }
+  .tableShell { overflow: visible; }
+  .tableScroller { min-width: 0; }
+  .tableHeader { display: none; }
+  .fileRow { grid-template-columns: minmax(0, 1fr) auto; min-height: 52px; padding: 8px 12px; }
+  .fileNameButton { height: auto; min-height: 36px; }
+  .fileIdentity small { display: block; }
+  .metaCell { display: none; }
+  .expandedPanel { flex-direction: column; gap: 14px; padding: 14px 12px 16px; }
+  .descriptionBlock { min-width: 0; }
+  .expandedActions { width: 100%; flex-direction: row; flex-wrap: wrap; }
+  .expandedActions button { flex: 1 1 130px; }
+  .attachmentItem { align-items: flex-start; flex-direction: column; }
+  .attachmentActions { flex-wrap: wrap; }
+  .modalBackdrop { padding: 10px; }
+  .modal { padding: 16px; max-height: calc(100dvh - 20px); }
+  .formGrid, .dimensionsGrid { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 420px) {
+  .pageHeader { flex-direction: column; }
+  .pageHeader .primaryButton { width: 100%; }
+  .formGrid, .dimensionsGrid { grid-template-columns: 1fr; }
+}

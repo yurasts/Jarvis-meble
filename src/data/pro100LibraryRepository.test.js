@@ -74,9 +74,12 @@ describe('pro100LibraryRepository', () => {
   it('does not remove Storage when deleting the database row fails', async () => {
     const bucket = createBucket();
     const eq = vi.fn(async () => ({ error: new Error('denied') }));
+    const attachmentEq = vi.fn(async () => ({ data: [], error: null }));
     const client = {
       storage: { from: vi.fn(() => bucket) },
-      from: vi.fn(() => ({ delete: () => ({ eq }) })),
+      from: vi.fn((table) => table === 'pro100_library_attachments'
+        ? { select: () => ({ eq: attachmentEq }) }
+        : { delete: () => ({ eq }) }),
     };
     const repository = createPro100LibraryRepository({ client });
 
@@ -85,4 +88,104 @@ describe('pro100LibraryRepository', () => {
 
     expect(bucket.remove).not.toHaveBeenCalled();
   });
+  it('creates several attachments with derived kinds', async () => {
+    const bucket = createBucket();
+    const inserted = [];
+    const client = {
+      storage: { from: vi.fn(() => bucket) },
+      from: vi.fn(() => ({
+        insert: vi.fn((row) => {
+          inserted.push(row);
+          return {
+            select: () => ({
+              single: vi.fn(async () => ({
+                data: { id: `att-${inserted.length}`, ...row },
+                error: null,
+              })),
+            }),
+          };
+        }),
+      })),
+    };
+    let pathIndex = 0;
+    const repository = createPro100LibraryRepository({
+      client,
+      createAttachmentStoragePath: (_id, file) => `attachments/${++pathIndex}-${file.name}`,
+    });
+    const files = [
+      { name: 'preview.jpg', size: 10, type: 'image/jpeg' },
+      { name: 'rysunek.pdf', size: 20, type: 'application/pdf' },
+    ];
+
+    await expect(repository.createAttachments('file-1', files)).resolves.toHaveLength(2);
+    expect(inserted.map(row => row.kind)).toEqual(['image', 'pdf']);
+    expect(bucket.upload).toHaveBeenCalledTimes(2);
+  });
+
+  it('rolls back earlier attachments when a later insert fails', async () => {
+    const bucket = createBucket();
+    let insertCount = 0;
+    const deleteIn = vi.fn(async () => ({ error: null }));
+    const client = {
+      storage: { from: vi.fn(() => bucket) },
+      from: vi.fn(() => ({
+        insert: vi.fn((row) => {
+          insertCount += 1;
+          const current = insertCount;
+          return {
+            select: () => ({
+              single: vi.fn(async () => current === 1
+                ? { data: { id: 'att-1', ...row }, error: null }
+                : { data: null, error: new Error('insert failed') }),
+            }),
+          };
+        }),
+        delete: vi.fn(() => ({ in: deleteIn })),
+      })),
+    };
+    let pathIndex = 0;
+    const repository = createPro100LibraryRepository({
+      client,
+      createAttachmentStoragePath: (_id, file) => `attachments/${++pathIndex}-${file.name}`,
+    });
+
+    await expect(repository.createAttachments('file-1', [
+      { name: 'preview.jpg', size: 10, type: 'image/jpeg' },
+      { name: 'rysunek.pdf', size: 20, type: 'application/pdf' },
+    ])).rejects.toMatchObject({ stage: 'attachment-save' });
+
+    expect(deleteIn).toHaveBeenCalledWith('id', ['att-1']);
+    expect(bucket.remove).toHaveBeenCalledWith([
+      'attachments/1-preview.jpg',
+      'attachments/2-rysunek.pdf',
+    ]);
+  });
+
+  it('removes the main file and every attachment object when deleting a card', async () => {
+    const bucket = createBucket();
+    const attachmentEq = vi.fn(async () => ({
+      data: [
+        { id: 'att-1', storage_path: 'attachments/preview.jpg' },
+        { id: 'att-2', storage_path: 'attachments/rysunek.pdf' },
+      ],
+      error: null,
+    }));
+    const deleteEq = vi.fn(async () => ({ error: null }));
+    const client = {
+      storage: { from: vi.fn(() => bucket) },
+      from: vi.fn((table) => table === 'pro100_library_attachments'
+        ? { select: () => ({ eq: attachmentEq }) }
+        : { delete: () => ({ eq: deleteEq }) }),
+    };
+    const repository = createPro100LibraryRepository({ client });
+
+    await repository.remove({ id: 'file-1', storage_path: 'old/project.sto' });
+
+    expect(bucket.remove).toHaveBeenCalledWith([
+      'old/project.sto',
+      'attachments/preview.jpg',
+      'attachments/rysunek.pdf',
+    ]);
+  });
+
 });

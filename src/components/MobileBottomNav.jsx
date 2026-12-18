@@ -1,23 +1,25 @@
 import { forwardRef } from 'react';
-import { List, FolderKanban, Package, Settings } from 'lucide-react';
+import { List, FolderKanban, Package, Settings, Library } from 'lucide-react';
 import s from './MobileBottomNav.module.css';
 
-// Четыре главных мобильных раздела доступны напрямую, без промежуточного меню "Więcej".
+// Главные мобильные разделы доступны напрямую, без промежуточного меню "Więcej".
 const ITEMS = [
   { key: 'projekty',  label: 'Projekty',          Icon: List },
   { key: 'board',     label: 'Tablica projektów', Icon: FolderKanban },
   { key: 'materials', label: 'Materiały',         Icon: Package },
+  { key: 'library',   label: 'Biblioteka',        Icon: Library },
   { key: 'settings',  label: 'Ustawienia',        Icon: Settings },
 ];
 
 const MobileBottomNav = forwardRef(function MobileBottomNav(
-  { active, onProjekty, onTablica, onMaterialy, onUstawienia },
+  { active, onProjekty, onTablica, onMaterialy, onBiblioteka, onUstawienia },
   ref
 ) {
   const handlers = {
     projekty: onProjekty,
     board: onTablica,
     materials: onMaterialy,
+    library: onBiblioteka,
     settings: onUstawienia,
   };
 
