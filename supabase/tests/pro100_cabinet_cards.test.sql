@@ -136,9 +136,8 @@ select ok(
   not has_table_privilege('anon', 'public.pro100_library_attachments', 'select'),
   'anonymous users have no attachment table privilege'
 );
-select is(
-  (select count(*) from public.pro100_library_files where title = 'Szafka dolna 600'),
-  0::bigint,
+select ok(
+  not has_table_privilege('anon', 'public.pro100_library_files', 'select'),
   'anonymous users cannot read cabinet cards'
 );
 reset role;
