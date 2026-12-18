@@ -31,7 +31,7 @@ import {
 import purgeProject from './data/projectPurge';
 import { planClientGroupRename } from './utils/clientGroupRename';
 import PurgeProjectsDialog from './components/PurgeProjectsDialog';
-import { LayoutDashboard, FolderKanban, Package, Settings as SettingsIcon } from 'lucide-react'
+import { LayoutDashboard, FolderKanban, Package, Settings as SettingsIcon, Library as LibraryIcon } from 'lucide-react'
 import s from './App.module.css'
 
 const KanbanBoard = lazy(() => import('./components/KanbanBoard'))
@@ -379,6 +379,7 @@ function App() {
   // Мобильная нижняя навигация (ADR-003): "Projekty" возвращает к мобильному экрану списка
   // проектов, не трогая activeTab — сам выбранный desktop-раздел под ним не сбрасывается.
   const showMobileProjectsHome = () => {
+    setViewMode('tab')
     setShowMobileHome(true)
     setMenuOpen(false)
   }
@@ -696,7 +697,9 @@ function App() {
       setLifecycleNotice('Projekt usuni\u0119to, ale cz\u0119\u015bci plik\u00f3w nie uda\u0142o si\u0119 usun\u0105\u0107 z magazynu.')
     }
   }
-  const activeTabLabel = TABS.find(t => t.id === activeTab)?.label || ''
+  const activeTabLabel = viewMode === 'library'
+    ? 'Biblioteka PRO100'
+    : TABS.find(t => t.id === activeTab)?.label || ''
   const failedBootstrapResources = BOOTSTRAP_RESOURCES.filter(resource => bootstrapErrors[resource])
   const retryFailedBootstrapResources = () => {
     setBootstrapLoading(true)
@@ -716,7 +719,7 @@ function App() {
   const showWorkspace = isDesktop && viewMode === 'project' && !!activeClient
   const showDesktopBalance = isDesktop && viewMode === 'balance' && !!balanceClientName
 
-  const showDesktopLibrary = isDesktop && viewMode === 'library'
+  const showLibrary = viewMode === 'library'
 
   // Открыт проект — desktop (рабочая область) или mobile (полноэкранная модалка, variant="mobile");
   // от showWorkspace отличается тем, что НЕ требует isDesktop — нужно для «Klient i projekt» ниже,
@@ -752,17 +755,19 @@ function App() {
 
   // Мобильный экран Projekty (ADR-003) — !isDesktop, т.е. до 767px включительно (единая граница,
   // см. useIsDesktop.js). showWorkspace требует isDesktop=true, поэтому они взаимоисключающие.
-  const showMobileProjects = !isDesktop && showMobileHome
+  const showMobileProjects = !isDesktop && showMobileHome && viewMode !== 'library'
   // Подсветка одного из четырёх прямых пунктов мобильной навигации.
-  const mobileNavActive = showMobileProjects
-    ? 'projekty'
-    : activeTab === 'board'
-      ? 'board'
-      : activeTab === 'materials'
-        ? 'materials'
-        : activeTab === 'settings'
-          ? 'settings'
-          : ''
+  const mobileNavActive = viewMode === 'library'
+    ? 'library'
+    : showMobileProjects
+      ? 'projekty'
+      : activeTab === 'board'
+        ? 'board'
+        : activeTab === 'materials'
+          ? 'materials'
+          : activeTab === 'settings'
+            ? 'settings'
+            : ''
 
   return (
     <div className="app-container">
@@ -780,7 +785,7 @@ function App() {
         onOpenBalance={openClientBalance}
         activeProjectId={activeClient?.id}
         onOpenLibrary={openPro100Library}
-        libraryActive={showDesktopLibrary}
+        libraryActive={showLibrary}
         onEditClient={requestEditClient}
         archivedClients={archivedClients}
         trashClients={trashClients}
@@ -830,6 +835,15 @@ function App() {
               </div>
             ))}
 
+            <div
+              className={`${s.dropdownItem} ${viewMode === 'library' ? s.active : ''}`}
+              onTouchStart={openPro100Library}
+              onClick={openPro100Library}
+            >
+              <LibraryIcon size={18} strokeWidth={2} />
+              Biblioteka PRO100
+            </div>
+
             {/* Lista projektów — dostępna też na wąskim ekranie (drawer), nie znika */}
             <div style={{ maxHeight: '50vh', overflowY: 'auto', borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)' }}>
               <ProjectListPanel
@@ -839,6 +853,8 @@ function App() {
                 onNewProject={() => { setMenuOpen(false); setIsModalOpen(true); }}
                 onOpenProject={(client) => { setMenuOpen(false); requestOpenProject(client); }}
                 activeProjectId={activeClient?.id}
+                onOpenLibrary={openPro100Library}
+                libraryActive={showLibrary}
               />
             </div>
 
@@ -893,9 +909,9 @@ function App() {
             <button type="button" onClick={() => setLifecycleNotice(null)}>Zamknij</button>
           </div>
         )}
-        <div className="main-content" style={(showWorkspace || showDesktopBalance || showDesktopLibrary) ? { display: 'flex', flexDirection: 'column' } : undefined}>
+        <div className="main-content" style={(showWorkspace || showDesktopBalance || showLibrary) ? { display: 'flex', flexDirection: 'column' } : undefined}>
         <Suspense fallback={<ContentLoading />}>
-        {showDesktopLibrary ? (
+        {showLibrary ? (
           <Pro100Library profilesById={profilesById} />
         ) : showDesktopBalance ? (
           <MobileClientBalanceScreen
@@ -1134,6 +1150,7 @@ function App() {
         onProjekty={showMobileProjectsHome}
         onTablica={() => goToTab('board')}
         onMaterialy={() => goToTab('materials')}
+        onBiblioteka={openPro100Library}
         onUstawienia={() => goToTab('settings')}
       />
 

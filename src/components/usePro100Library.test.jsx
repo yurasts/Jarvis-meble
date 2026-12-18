@@ -5,12 +5,14 @@ import usePro100Library from './usePro100Library';
 vi.mock('../data/pro100LibraryRepository', () => ({ default: {} }));
 
 const createRepository = (overrides = {}) => ({
-  load: vi.fn(async () => ({ categories: [], files: [] })),
+  load: vi.fn(async () => ({ categories: [], files: [], attachments: [] })),
   create: vi.fn(),
   updateMetadata: vi.fn(),
   replace: vi.fn(),
   remove: vi.fn(),
   download: vi.fn(),
+  createAttachments: vi.fn(),
+  removeAttachment: vi.fn(),
   ...overrides,
 });
 
@@ -51,7 +53,7 @@ describe('usePro100Library', () => {
 
     expect(saved).toBe(false);
     expect(repository.create).not.toHaveBeenCalled();
-    expect(hook.result.current.actionError).toContain('nazwę projektu');
+    expect(hook.result.current.actionError).toContain('nazwę szafki');
   });
 
   it('creates a file with normalized metadata and prepends it', async () => {
@@ -72,6 +74,10 @@ describe('usePro100Library', () => {
           title: '  Kitchen  ',
           categoryId: 'cat-1',
           clientName: ' Client ',
+          cabinetType: 'dolna',
+          widthMm: '600',
+          heightMm: '720',
+          depthMm: '560',
           description: '',
           tags: 'white, corner',
         },
@@ -86,12 +92,16 @@ describe('usePro100Library', () => {
         category_id: 'cat-1',
         title: 'Kitchen',
         client_name: 'Client',
+        cabinet_type: 'dolna',
+        width_mm: 600,
+        height_mm: 720,
+        depth_mm: 560,
         description: null,
         tags: ['white', 'corner'],
       },
     });
     expect(hook.result.current.files).toEqual([savedFile, existing]);
-    expect(hook.result.current.notice).toContain('dodany');
+    expect(hook.result.current.notice).toContain('dodana');
   });
 
   it('keeps the existing row and reports replacement errors', async () => {
@@ -129,6 +139,30 @@ describe('usePro100Library', () => {
     });
 
     expect(hook.result.current.files).toEqual([]);
-    expect(hook.result.current.notice).toContain('usunięty');
+    expect(hook.result.current.notice).toContain('usunięta');
   });
+  it('adds and deletes attachments in local state', async () => {
+    const file = { id: 'file-1', title: 'Szafka' };
+    const created = [{ id: 'att-1', library_file_id: 'file-1', original_filename: 'preview.jpg' }];
+    const repository = createRepository({
+      load: vi.fn(async () => ({ categories: [], files: [file], attachments: [] })),
+      createAttachments: vi.fn(async () => created),
+      removeAttachment: vi.fn(async () => {}),
+    });
+    const hook = setup(repository);
+    await waitFor(() => expect(hook.result.current.loading).toBe(false));
+    const attachmentFile = new File(['jpg'], 'preview.jpg', { type: 'image/jpeg' });
+
+    await act(async () => {
+      await hook.result.current.addAttachments(file, [attachmentFile]);
+    });
+    expect(repository.createAttachments).toHaveBeenCalledWith('file-1', [attachmentFile]);
+    expect(hook.result.current.attachments).toEqual(created);
+
+    await act(async () => {
+      await hook.result.current.deleteAttachment(created[0]);
+    });
+    expect(hook.result.current.attachments).toEqual([]);
+  });
+
 });

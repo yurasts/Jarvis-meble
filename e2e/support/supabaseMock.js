@@ -93,6 +93,9 @@ export async function installAuthenticatedSupabaseMock(page, initialProjects = [
   suppliers = [],
   materialSupplierLinks = [],
   materialKitItems = [],
+  pro100Categories = [{ id: 'pro100-cat-kitchen', slug: 'kuchnia', name: 'Kuchnia', sort_order: 10 }],
+  pro100Files = [],
+  pro100Attachments = [],
 } = {}) {
   const remainingFailures = { ...failures };
   const defaultProfiles = [{
@@ -117,6 +120,10 @@ export async function installAuthenticatedSupabaseMock(page, initialProjects = [
     suppliers: suppliers.map(item => ({ is_archived: false, ...item })),
     materialSupplierLinks: materialSupplierLinks.map(item => ({ ...item })),
     materialKitItems: materialKitItems.map(item => ({ ...item })),
+    pro100Categories: pro100Categories.map(item => ({ ...item })),
+    pro100Files: pro100Files.map(item => ({ ...item })),
+    pro100Attachments: pro100Attachments.map(item => ({ ...item })),
+    storageObjects: [],
     requests: {},
   };
 
@@ -340,6 +347,76 @@ export async function installAuthenticatedSupabaseMock(page, initialProjects = [
       return;
     }
 
+    if (resource === 'pro100_library_categories') {
+      await jsonResponse(route, state.pro100Categories);
+      return;
+    }
+
+    if (resource === 'pro100_library_files') {
+      if (request.method() === 'GET') {
+        await jsonResponse(route, state.pro100Files);
+        return;
+      }
+      if (request.method() === 'POST') {
+        const saved = {
+          ...requestBody(request),
+          id: `pro100-file-${state.pro100Files.length + 1}`,
+          version: 1,
+          updated_at: '2026-12-17T12:00:00.000Z',
+        };
+        state.pro100Files.unshift(saved);
+        await jsonResponse(route, saved, 201);
+        return;
+      }
+      if (request.method() === 'PATCH') {
+        const id = idFilter(url);
+        const index = state.pro100Files.findIndex(item => item.id === id);
+        state.pro100Files[index] = {
+          ...state.pro100Files[index],
+          ...requestBody(request),
+          updated_at: '2026-12-17T12:30:00.000Z',
+        };
+        await jsonResponse(route, state.pro100Files[index]);
+        return;
+      }
+      if (request.method() === 'DELETE') {
+        const id = idFilter(url);
+        state.pro100Files = state.pro100Files.filter(item => item.id !== id);
+        state.pro100Attachments = state.pro100Attachments
+          .filter(item => item.library_file_id !== id);
+        await route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*' } });
+        return;
+      }
+    }
+
+    if (resource === 'pro100_library_attachments') {
+      if (request.method() === 'GET') {
+        const libraryFileId = url.searchParams.get('library_file_id')?.replace(/^eq\./, '');
+        await jsonResponse(route, libraryFileId
+          ? state.pro100Attachments.filter(item => item.library_file_id === libraryFileId)
+          : state.pro100Attachments);
+        return;
+      }
+      if (request.method() === 'POST') {
+        const saved = {
+          ...requestBody(request),
+          id: `pro100-attachment-${state.pro100Attachments.length + 1}`,
+          created_by: USER_ID,
+          created_at: '2026-12-17T12:00:00.000Z',
+          updated_at: '2026-12-17T12:00:00.000Z',
+        };
+        state.pro100Attachments.push(saved);
+        await jsonResponse(route, saved, 201);
+        return;
+      }
+      if (request.method() === 'DELETE') {
+        const ids = idsFilter(url);
+        state.pro100Attachments = state.pro100Attachments.filter(item => !ids.includes(item.id));
+        await route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*' } });
+        return;
+      }
+    }
+
     if (resource === 'drive_file_sync_entries') {
       await jsonResponse(route, []);
       return;
@@ -385,7 +462,31 @@ export async function installAuthenticatedSupabaseMock(page, initialProjects = [
     await jsonResponse(route, { message: `Unhandled E2E REST request: ${request.method()} ${url.pathname}` }, 501);
   });
 
-  await page.route('**/storage/v1/**', route => jsonResponse(route, []));
+  await page.route('**/storage/v1/**', async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (request.method() === 'POST' && url.pathname.includes('/object/pro100-library/')) {
+      state.storageObjects.push(decodeURIComponent(url.pathname.split('/object/pro100-library/')[1]));
+      await jsonResponse(route, { Key: url.pathname });
+      return;
+    }
+    if (request.method() === 'DELETE') {
+      await jsonResponse(route, []);
+      return;
+    }
+    if (request.method() === 'GET') {
+      await route.fulfill({
+        status: 200,
+        headers: {
+          'access-control-allow-origin': '*',
+          'content-type': 'application/octet-stream',
+        },
+        body: 'e2e-file',
+      });
+      return;
+    }
+    await jsonResponse(route, []);
+  });
 
   return state;
 }
